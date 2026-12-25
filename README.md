@@ -1,5 +1,5 @@
 # Sports Scout AI — Multi-Step RAG & Live Stats Agent
-
+https://sports-scout-ai.onrender.com/
 ![CI](https://github.com/khaimadj2005/sports-scout-ai/actions/workflows/ci.yml/badge.svg)
 
 A production-oriented AI engineering and backend service that answers pre-game NBA, NFL, and UFC scouting questions using **PostgreSQL + pgvector** semantic retrieval, **LangGraph** multi-step tool routing, **live ESPN API** player stats lookups, and deterministic hallucination guardrails.
