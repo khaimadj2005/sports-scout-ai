@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydantic
+python-dotenv
+requests
+openai
+psycopg[binary]
+pgvector
+langgraph
+pytest
+deepeval

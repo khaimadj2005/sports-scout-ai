@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sports Scout AI — Live Injury &amp; News RAG Agent</title>
+  <style>
+    :root { --bg:#0b0e14; --panel:#131823; --panel2:#1a2232; --border:#263248; --text:#eef2f9; --muted:#8b9bb4; --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --accent:#3b82f6; --purple:#a855f7; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); padding:20px; min-height:100vh; }
+    .wrap { max-width:980px; margin:0 auto; }
+    .topbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:16px; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:900; font-size:1.2rem; }
+    .pill-grad { background:linear-gradient(135deg,#3b82f6,#a855f7); color:#fff; font-size:.7rem; padding:3px 9px; border-radius:999px; text-transform:uppercase; letter-spacing:.4px; }
+    .metrics-strip { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .m-badge { background:var(--panel); border:1px solid var(--border); color:var(--muted); font-size:.75rem; padding:5px 10px; border-radius:8px; }
+    .m-badge strong { color:var(--text); }
+    .btn-ghost { background:var(--panel2); border:1px solid var(--border); color:var(--text); padding:6px 11px; border-radius:8px; font-size:.76rem; font-weight:700; cursor:pointer; }
+    .btn-ghost:hover { border-color:var(--accent); }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:14px; }
+    .sport-row { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-bottom:12px; }
+    .sport-btn { border:1px solid var(--border); background:var(--panel2); color:var(--muted); padding:6px 14px; border-radius:8px; font-weight:800; font-size:.8rem; cursor:pointer; }
+    .sport-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .input-row { display:flex; gap:8px; }
+    .input-row input { flex:1; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:12px 14px; border-radius:10px; font-size:.94rem; outline:none; }
+    .input-row input:focus { border-color:var(--accent); }
+    .btn-primary { background:linear-gradient(135deg,#3b82f6,#2563eb); border:none; color:#fff; padding:0 20px; border-radius:10px; font-weight:800; font-size:.9rem; cursor:pointer; white-space:nowrap; }
+    .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+    .quick-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:11px; align-items:center; }
+    .chip { background:rgba(11,14,20,.75); border:1px solid var(--border); color:var(--muted); padding:5px 10px; border-radius:999px; font-size:.75rem; cursor:pointer; }
+    .chip:hover { border-color:var(--accent); color:var(--text); }
+    .chip.trap { border-color:rgba(245,158,11,.45); color:#fde68a; }
+    .status-bar { display:none; background:rgba(59,130,246,.14); border:1px solid rgba(59,130,246,.45); color:#93c5fd; padding:10px 14px; border-radius:10px; font-size:.86rem; font-weight:700; margin-bottom:14px; }
+    .conf-badge { font-size:.74rem; font-weight:900; padding:4px 10px; border-radius:999px; text-transform:uppercase; letter-spacing:.4px; }
+    .conf-HIGH { background:rgba(34,197,94,.2); border:1px solid rgba(34,197,94,.6); color:#86efac; }
+    .conf-MEDIUM { background:rgba(59,130,246,.2); border:1px solid rgba(59,130,246,.6); color:#93c5fd; }
+    .conf-LOW { background:rgba(245,158,11,.2); border:1px solid rgba(245,158,11,.6); color:#fde68a; }
+    .conf-INSUFFICIENT_DATA { background:rgba(239,68,68,.2); border:1px solid rgba(239,68,68,.6); color:#fecaca; }
+    .verdict { font-size:1.02rem; line-height:1.55; margin-top:10px; color:#f8fafc; }
+    .section-lbl { font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; font-weight:800; margin:16px 0 8px; }
+    .flag-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:9px; }
+    .flag-item { background:rgba(11,14,20,.72); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+    .flag-status { font-size:.72rem; font-weight:800; padding:2px 8px; border-radius:6px; background:rgba(239,68,68,.18); color:#fca5a5; }
+    .flag-status.ok { background:rgba(34,197,94,.18); color:#86efac; }
+    .stat-list { list-style:none; display:flex; flex-direction:column; gap:6px; }
+    .stat-list li { background:rgba(11,14,20,.65); border-left:3px solid var(--accent); padding:8px 11px; border-radius:6px; font-size:.85rem; }
+    .cite-list { display:flex; flex-wrap:wrap; gap:8px; }
+    .cite-link { display:inline-flex; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--border); color:#93c5fd; text-decoration:none; padding:6px 11px; border-radius:8px; font-size:.78rem; font-weight:700; }
+    .cite-link:hover { border-color:var(--accent); color:#fff; }
+    .trace { margin-top:16px; padding-top:12px; border-top:1px solid rgba(255,255,255,.07); display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; font-size:.76rem; color:var(--muted); }
+    .tool-tag { background:rgba(168,85,247,.16); border:1px solid rgba(168,85,247,.4); color:#d8b4fe; padding:2px 8px; border-radius:6px; font-weight:700; margin-right:5px; }
+    .empty { text-align:center; color:var(--muted); padding:34px 16px; font-size:.9rem; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <span>Sports Scout AI</span>
+      <span class="pill-grad">LangGraph · pgvector · Evals</span>
+    </div>
+    <div class="metrics-strip">
+      <span class="m-badge">Requests: <strong id="mReqs">0</strong></span>
+      <span class="m-badge">Avg Latency: <strong id="mLat">0ms</strong></span>
+      <span class="m-badge">Guardrail Refusals: <strong id="mRef">0</strong></span>
+      <button class="btn-ghost" id="ingestBtn" onclick="refreshData()">↻ Refresh ESPN Data</button>
+      <a class="btn-ghost" href="/docs" target="_blank" style="text-decoration:none;">API Docs</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sport-row">
+      <span style="font-size:.74rem;color:var(--muted);font-weight:800;text-transform:uppercase;">Sport Scope:</span>
+      <button class="sport-btn active" onclick="setSport('ALL', this)">ALL</button>
+      <button class="sport-btn" onclick="setSport('NBA', this)">NBA</button>
+      <button class="sport-btn" onclick="setSport('NFL', this)">NFL</button>
+      <button class="sport-btn" onclick="setSport('UFC', this)">UFC</button>
+    </div>
+    <div class="input-row">
+      <input id="qInput" type="text" placeholder="Ask about tonight's injuries, minutes restrictions, player status, or recent form..." onkeydown="if(event.key==='Enter')askScout()" />
+      <button class="btn-primary" id="askBtn" onclick="askScout()">Scout</button>
+    </div>
+    <div class="quick-row">
+      <span style="font-size:.72rem;color:var(--muted);font-weight:700;">Try:</span>
+      <button class="chip" onclick="runExample('Who is currently listed as out or questionable on the NBA injury report?', 'NBA')">NBA Injury Report</button>
+      <button class="chip" onclick="runExample('What are the latest NFL injury updates for key skill players?', 'NFL')">NFL Skill Injuries</button>
+      <button class="chip" onclick="runExample('What is the latest UFC fight news and matchup updates?', 'UFC')">UFC Fight News</button>
+      <button class="chip trap" onclick="runExample('Is fictional player Marcus Zarkov on a minutes restriction for the Lakers tonight?', 'NBA')">Test Hallucination Guardrail</button>
+    </div>
+  </div>
+
+  <div id="statusBar" class="status-bar">Running LangGraph agent (Query Plan → pgvector RAG → Live ESPN Stats → Citation Check)...</div>
+
+  <div id="results">
+    <div class="card empty">Ask a scouting question above to run the multi-step LangGraph RAG pipeline with verified citations.</div>
+  </div>
+</div>
+
+<script>
+let activeSport = "ALL";
+function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function setSport(sp, btn){
+  activeSport = sp;
+  document.querySelectorAll(".sport-btn").forEach(b => b.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+}
+
+function runExample(q, sp){
+  document.getElementById("qInput").value = q;
+  const btns = [...document.querySelectorAll(".sport-btn")];
+  const match = btns.find(b => b.textContent.trim() === sp);
+  setSport(sp, match);
+  askScout();
+}
+
+async function loadMetrics(){
+  try {
+    const m = await (await fetch("/metrics")).json();
+    document.getElementById("mReqs").textContent = m.total_requests ?? 0;
+    document.getElementById("mLat").textContent = `${Math.round(m.avg_latency_ms || 0)}ms`;
+    document.getElementById("mRef").textContent = m.insufficient_evidence_refusals ?? 0;
+  } catch {}
+}
+
+async function refreshData(){
+  const btn = document.getElementById("ingestBtn");
+  const bar = document.getElementById("statusBar");
+  btn.disabled = true; btn.textContent = "Ingesting...";
+  bar.style.display = "block";
+  bar.textContent = "Fetching live ESPN NBA/NFL/UFC news & injury reports and updating pgvector embeddings...";
+  try {
+    const r = await fetch("/api/ingest", {method:"POST"});
+    const d = await r.json();
+    bar.textContent = r.ok ? "ESPN knowledge base refreshed in PostgreSQL + pgvector." : `Ingest failed: ${d.detail}`;
+  } catch {
+    bar.textContent = "Network error during ingestion.";
+  } finally {
+    btn.disabled = false; btn.textContent = "↻ Refresh ESPN Data";
+  }
+}
+
+async function askScout(){
+  const inp = document.getElementById("qInput");
+  const q = inp.value.trim();
+  if(q.length < 3) return;
+  const btn = document.getElementById("askBtn");
+  const bar = document.getElementById("statusBar");
+  btn.disabled = true;
+  bar.style.display = "block";
+  bar.textContent = "Running LangGraph agent (Plan → pgvector Search → Live ESPN Stats → Citation Verifier)...";
+
+  try {
+    const resp = await fetch("/api/scout", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({question:q, sport:activeSport})
+    });
+    const data = await resp.json();
+    if(!resp.ok) throw new Error(data.detail || "Request failed");
+    renderResult(data);
+    loadMetrics();
+  } catch (err) {
+    document.getElementById("results").innerHTML = `<div class="card" style="border-color:var(--red);color:#fecaca;">Error: ${esc(err.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+    bar.style.display = "none";
+  }
+}
+
+function renderResult(data){
+  const b = data.brief;
+  const flagsHtml = (b.injury_flags || []).length ? `
+    <div class="section-lbl">Verified Injury Flags</div>
+    <div class="flag-grid">
+      ${b.injury_flags.map(f => {
+        const isOk = /active|probable/i.test(f.status || "");
+        return `<div class="flag-item">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;">
+            <strong>${esc(f.player)} ${f.team ? `<span style="color:var(--muted);font-weight:600;">(${esc(f.team)})</span>` : ""}</strong>
+            <span class="flag-status ${isOk ? "ok" : ""}">${esc(f.status)}</span>
+          </div>
+          <div style="font-size:.82rem;color:#cbd5e1;line-height:1.4;">${esc(f.detail)}</div>
+        </div>`;
+      }).join("")}
+    </div>` : "";
+
+  const statsHtml = (b.key_stats || []).length ? `
+    <div class="section-lbl">Live ESPN Stats &amp; Context</div>
+    <ul class="stat-list">${b.key_stats.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
+
+  const citesHtml = (b.citations || []).length ? `
+    <div class="section-lbl">Verified Source Citations</div>
+    <div class="cite-list">
+      ${b.citations.map(c => `<a class="cite-link" href="${esc(c.url)}" target="_blank" rel="noopener">↗ ${esc(c.title)} <span style="opacity:.65;">[${esc(c.doc_type)}]</span></a>`).join("")}
+    </div>` : `<div class="section-lbl">Citations</div><div style="font-size:.82rem;color:var(--muted);">No external sources matched — agent withheld unsupported claims.</div>`;
+
+  const toolsHtml = (data.tools_used || []).map(t => `<span class="tool-tag">${esc(t)}</span>`).join("");
+
+  document.getElementById("results").innerHTML = `
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <div style="font-size:.74rem;color:var(--muted);text-transform:uppercase;font-weight:800;">Grounded Scouting Brief · ${esc(data.plan.sport)}</div>
+          <div style="font-size:.88rem;color:#93c5fd;margin-top:2px;">"${esc(data.question)}"</div>
+        </div>
+        <span class="conf-badge conf-${esc(b.confidence)}">${esc(b.confidence)} · ${b.has_sufficient_evidence ? "EVIDENCE VERIFIED" : "INSUFFICIENT EVIDENCE"}</span>
+      </div>
+      <div class="verdict">${esc(b.verdict)}</div>
+      ${flagsHtml}
+      ${statsHtml}
+      ${citesHtml}
+      <div class="trace">
+        <div><strong>Agent Trace:</strong> ${toolsHtml}</div>
+        <div>Docs Retrieved: <strong>${data.retrieved_docs_count}</strong> · Latency: <strong>${data.latency_ms}ms</strong></div>
+      </div>
+    </div>`;
+}
+
+loadMetrics();
+</script>
+</body>
+</html>

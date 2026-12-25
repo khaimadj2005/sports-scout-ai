@@ -1,15 +1,19 @@
-"""FastAPI service for Sports Scout AI with /api/scout, /api/ingest, and /metrics."""
+"""FastAPI service for Sports Scout AI with web UI, /api/scout, /api/ingest, and /metrics."""
 
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import FileResponse
 
 from agent import run_scout_agent
 from ingest import run_ingestion
 from schemas import QueryPlan, ScoutAPIResponse, ScoutBrief, ScoutRequest
+
+ROOT_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(
     title="Sports Scout AI",
@@ -23,6 +27,16 @@ METRICS: dict[str, Any] = {
     "errors": 0,
     "total_latency_ms": 0,
 }
+
+
+@app.get("/", include_in_schema=False)
+def home() -> FileResponse:
+    return FileResponse(ROOT_DIR / "index.html")
+
+
+@app.head("/", include_in_schema=False)
+def home_head() -> Response:
+    return Response(status_code=200)
 
 
 @app.get("/health")
